@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TESTCRM — Demo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:13px;background:#080808;color:#F5F5F5}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#080808}
+::-webkit-scrollbar-thumb{background:#2A2A2A;border-radius:2px}
+input,select,textarea{font-family:inherit;width:100%;padding:7px 10px;border:0.5px solid #2A2A2A;border-radius:4px;font-size:12px;background:#111;color:#F5F5F5;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#D4AF37}
+input::placeholder,textarea::placeholder{color:#555}
+select option{background:#111}
+button{font-family:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;background:#D4AF37;color:#080808;border:none;border-radius:4px;font-size:12px;font-weight:600;letter-spacing:0.02em}
+.btn:hover{background:#c4a030}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn-o{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:transparent;color:#A3A3A3;border:0.5px solid #2A2A2A;border-radius:4px;font-size:12px}
+.btn-o:hover{border-color:#D4AF37;color:#D4AF37}
+.btn-d{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:transparent;color:#cc4444;border:0.5px solid #cc444444;border-radius:4px;font-size:12px}
+.card{background:#151515;border:0.5px solid #2A2A2A;border-radius:10px;padding:14px}
+.metric{background:#151515;border:0.5px solid #2A2A2A;border-radius:8px;padding:13px 15px}
+.ml{font-size:10px;color:#A3A3A3;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.06em}
+.mv{font-size:20px;font-weight:700;color:#F5F5F5}
+.mv.g{color:#D4AF37}
+.sec{font-size:10px;font-weight:600;color:#A3A3A3;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:3px;font-size:10px;font-weight:500;white-space:nowrap;letter-spacing:0.02em}
+.tab{padding:8px 14px;font-size:12px;cursor:pointer;color:#A3A3A3;border-bottom:2px solid transparent;user-select:none}
+.tab.active{color:#D4AF37;border-bottom-color:#D4AF37;font-weight:500}
+.tab:hover{color:#F5F5F5}
+.pill{padding:3px 10px;border-radius:3px;border:0.5px solid;font-size:11px;font-weight:500;background:transparent}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:8px 11px;font-size:10px;font-weight:600;color:#A3A3A3;text-transform:uppercase;letter-spacing:0.07em;border-bottom:0.5px solid #2A2A2A;white-space:nowrap}
+td{padding:9px 11px;border-bottom:0.5px solid #1a1a1a;color:#A3A3A3}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#111}
+.avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;border:0.5px solid #2A2A2A}
+.fld{margin-bottom:12px}
+.fld>.l{font-size:10px;color:#A3A3A3;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.06em}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.82);display:flex;align-items:center;justify-content:center;z-index:200}
+.modal{background:#0d0d0d;border:0.5px solid #2A2A2A;border-radius:12px;padding:22px 26px;width:520px;max-height:90vh;overflow-y:auto}
+.modal-wide{width:680px}
+.demo-banner{background:#181200;color:#D4AF37;text-align:center;font-size:11px;padding:5px;letter-spacing:0.04em;border-bottom:0.5px solid #2A2A00}
+.divider{border:none;border-top:0.5px solid #2A2A2A;margin:14px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+//=================== DATA ===================
+const A = ['Aljaž Pelkič','Juš Krek','Andraž Potočar','Alex Slabanja'];
+const ACCOUNTS_BASE = [
+  {id:'aljaz',name:'Aljaž Pelkič',password:'aljaz123',role:'admin',founder:true},
+  {id:'jus',name:'Juš Krek',password:'jus123',role:'admin',founder:true},
+  {id:'andraz',name:'Andraž Potočar',password:'andraz123',role:'admin',founder:true},
+  {id:'alex',name:'Alex Slabanja',password:'alex123',role:'admin',founder:true},
+];
+
+const LEAD_STATUSES=['New lead','Not reached','Reached - not interested','Reached - follow up later','Interested','Meeting booked','Meeting confirmed','Meeting completed','No-show','Rescheduled','Closed','Lost'];
+const SOURCES=['Cold call','Facebook ad','Instagram ad','Referral','Existing client','Website','Old database','Other'];
+const PRODUCTS=['Naložbeni skladi','Avtozavarovanje','Nepremičninsko zavarovanje','Življenjsko zavarovanje','Zdravstveno zavarovanje','Nezgodno zavarovanje','Pokojninsko zavarovanje','Potovalno zavarovanje','Poslovno zavarovanje','Drugo (Generali)'];
+const PRODUCT_C={'Naložbeni skladi':['#0d0c03','#D4AF37'],'Avtozavarovanje':['#0d1020','#5577bb'],'Nepremičninsko zavarovanje':['#061208','#44aa66'],'Življenjsko zavarovanje':['#0f0a18','#9966cc'],'Zdravstveno zavarovanje':['#051010','#339988'],'Nezgodno zavarovanje':['#180505','#cc4444'],'Pokojninsko zavarovanje':['#181200','#c8a030'],'Potovalno zavarovanje':['#1a1a0a','#aa8820'],'Poslovno zavarovanje':['#101018','#7788cc'],'Drugo (Generali)':['#151515','#A3A3A3']};
+function prodBadge(p){const[bg,fg]=PRODUCT_C[p]||['#151515','#A3A3A3'];return`<span class="badge" style="background:${bg};color:${fg}">${esc(p)}</span>`;}
+const NOSHOW_REASONS=["Didn't answer confirmation","Confirmed but didn't show",'Cancelled last minute','Too far away','Forgot','Not serious','Wrong expectations','Other'];
+const NEXT_ACTIONS=['Call tomorrow','Send info','Confirm meeting','Reschedule','Follow up in 1 week','Follow up in 1 month','No action needed'];
+const CALL_RESULTS=['No answer','Wrong number','Call back later','Not interested','Interested','Meeting booked','Already has solution','Not qualified','Other'];
+const MEETING_STATUSES=['Upcoming','Showed','No-show','Rescheduled','Cancelled','Closed'];
+const CONFIRMATIONS=['Pending','Confirmed',"Didn't answer",'Reschedule','Cancelled','Risky'];
+const URGENCY=['Low','Medium','High'],TRUST=['Low','Medium','High'],QUALITY=['Poor','Medium','Good','Excellent'];
+
+const SC={'New lead':['#0d1020','#5577bb'],'Not reached':['#151515','#666'],'Reached - not interested':['#180505','#cc4444'],'Reached - follow up later':['#181200','#D4AF37'],'Interested':['#0f0a18','#9966cc'],'Meeting booked':['#181200','#c8a030'],'Meeting confirmed':['#061208','#44aa66'],'Meeting completed':['#051010','#339988'],'No-show':['#180505','#cc4444'],'Rescheduled':['#181200','#aa8820'],'Closed':['#041208','#D4AF37'],'Lost':['#100303','#663333']};
+const MC={'Upcoming':['#0d1020','#5577bb'],'Showed':['#061208','#44aa66'],'No-show':['#180505','#cc4444'],'Rescheduled':['#181200','#c8a030'],'Cancelled':['#151515','#555'],'Closed':['#041208','#D4AF37']};
+const AVC=[['#D4AF37','#080808'],['#2A2A2A','#D4AF37'],['#1e1e14','#c8a030'],['#3a3a2a','#D4AF37'],['#222','#F5F5F5'],['#181200','#D4AF37'],['#1a1a0a','#c8a030']];
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+function av(n){return AVC[(n||'?').charCodeAt(0)%AVC.length];}
+function ini(n){return (n||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);}
+function avatar(n,s=28){const[bg,fg]=av(n);return`<div class="avatar" style="width:${s}px;height:${s}px;background:${bg};color:${fg};font-size:${Math.round(s*0.36)}px">${ini(n)}</div>`;}
+function badge(s,m=SC){const[bg,fg]=m[s]||['#151515','#666'];return`<span class="badge" style="background:${bg};color:${fg}">${s}</span>`;}
+function fmt(d){return d?new Date(d).toLocaleDateString('sl-SI'):'—';}
+function fmtDT(d){if(!d)return'—';const t=new Date(d);return t.toLocaleDateString('sl-SI')+' '+t.toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'});}
+function pct(n,d){return d===0?'—':Math.round(n/d*100)+'%';}
+function dOnly(n){const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
+function dISO(n){const d=new Date();d.setDate(d.getDate()+n);return d.toISOString();}
+function atH(off,h,m=0){const d=new Date();d.setDate(d.getDate()+off);const p=x=>String(x).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(h)}:${p(m)}`;}
+function esc(s){return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// Last contact info for a lead, derived from the call log (most recent call)
+function lastTouched(leadId){
+  const cs=DB.calls.filter(c=>c.lead_id===leadId).sort((a,b)=>a.called_at<b.called_at?1:-1);
+  return cs.length?cs[0]:null;
+}
+// Phone as a tappable tel: link (strips spaces for the dial string)
+function telLink(phone,extra){
+  if(!phone)return '—';
+  const clean=phone.replace(/[^\d+]/g,'');
+  return `<a href="tel:${clean}" class="tel-link" style="color:#D4AF37;text-decoration:none" title="Click to call" ${extra||''}>${esc(phone)}</a>`;
+}
+// Copy text to clipboard with brief button feedback
+function copyToClipboard(text,btn){
+  const done=()=>{ if(btn){const o=btn.textContent;btn.textContent='✓ Copied!';setTimeout(()=>btn.textContent=o,1500);} };
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done,()=>fallback()); }
+  else fallback();
+  function fallback(){ const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(ta);done(); }
+}
+// Build the Slovenian confirmation message for a meeting
+function confirmMsg(m){
+  const t=m.meeting_date?new Date(m.meeting_date):null;
+  const time=t?t.toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'}):'___';
+  const dayName=t?['v nedeljo','v ponedeljek','v torek','v sredo','v četrtek','v petek','v soboto'][t.getDay()]:'';
+  const isToday=t&&t.toISOString().slice(0,10)===today;
+  const when=isToday?'danes':dayName;
+  const loc=m.location||'___';
+  return `Pozdravljeni, samo potrjujem najin termin ${when} ob ${time} na lokaciji ${loc} glede brezplačnega finančnega pregleda. Se vidimo!`;
+}
+
+//=================== SEED ===================
+function seed(){
+  const L={};['janez','ana','miha','sara','luka','nina','marko','petra','tomaz','spela'].forEach(k=>L[k]=uid());
+  const leads=[
+    {id:L.janez,name:'Janez Novak',product:'Naložbeni skladi',phone:'+386 41 123 456',email:'janez.novak@gmail.com',city:'Ljubljana',source:'Cold call',assigned_setter:A[0],assigned_closer:A[1],status:'Meeting confirmed',next_action:'Confirm meeting',next_action_date:dOnly(0),last_contact_date:dOnly(-2),pain_point:'Wants safer long-term saving than his bank account',current_situation:'Has €20k sitting in savings earning nothing',objection:'Thinks ETFs might be better',monthly_amount:500,urgency:'High',trust_level:'Medium',quality_rating:'Good',meeting_expectation:'Wants a free financial overview',created_by:A[0],created_at:dISO(-5)},
+    {id:L.ana,name:'Ana Kovač',product:'Pokojninsko zavarovanje',phone:'+386 31 987 654',email:'ana.kovac@gmail.com',city:'Maribor',source:'Facebook ad',assigned_setter:A[2],assigned_closer:A[1],status:'Interested',next_action:'Call tomorrow',next_action_date:dOnly(0),last_contact_date:dOnly(-1),pain_point:'No pension plan, worried about retirement',monthly_amount:300,urgency:'Medium',trust_level:'High',quality_rating:'Excellent',meeting_expectation:'Wants to understand options',created_by:A[2],created_at:dISO(-3)},
+    {id:L.miha,name:'Miha Horvat',product:'Avtozavarovanje',phone:'+386 40 555 111',email:'',city:'Celje',source:'Referral',assigned_setter:A[0],assigned_closer:A[0],status:'No-show',next_action:'Reschedule',next_action_date:dOnly(1),last_contact_date:dOnly(-1),noshow_reason:'Cancelled last minute',urgency:'Low',trust_level:'Low',quality_rating:'Poor',created_by:A[0],created_at:dISO(-8)},
+    {id:L.sara,name:'Sara Zupan',product:'Naložbeni skladi',phone:'+386 51 222 333',email:'sara.zupan@outlook.com',city:'Ljubljana',source:'Cold call',assigned_setter:A[2],assigned_closer:A[3],status:'Closed',last_contact_date:dOnly(-3),pain_point:'Long-term investment for her kids',monthly_amount:800,urgency:'High',trust_level:'High',quality_rating:'Excellent',created_by:A[2],created_at:dISO(-12)},
+    {id:L.luka,name:'Luka Petek',product:'Avtozavarovanje',phone:'+386 64 444 777',email:'luka.p@gmail.com',city:'Koper',source:'Instagram ad',assigned_setter:A[1],assigned_closer:'',status:'New lead',next_action:'Call tomorrow',next_action_date:dOnly(0),urgency:'Medium',created_by:A[1],created_at:dISO(-1)},
+    {id:L.nina,name:'Nina Kos',product:'Naložbeni skladi',phone:'+386 31 111 222',email:'nina.kos@gmail.com',city:'Kranj',source:'Referral',assigned_setter:A[3],assigned_closer:A[3],status:'Meeting booked',next_action:'Confirm meeting',next_action_date:dOnly(1),last_contact_date:dOnly(-1),pain_point:'Inheritance she wants to invest wisely',monthly_amount:1000,urgency:'High',trust_level:'Medium',quality_rating:'Good',created_by:A[3],created_at:dISO(-4)},
+    {id:L.marko,name:'Marko Zajc',product:'Nepremičninsko zavarovanje',phone:'+386 41 888 999',email:'',city:'Novo Mesto',source:'Old database',assigned_setter:A[0],assigned_closer:'',status:'Not reached',next_action:'Call tomorrow',next_action_date:dOnly(-1),urgency:'Low',created_by:A[0],created_at:dISO(-6)},
+    {id:L.petra,name:'Petra Mlakar',product:'Življenjsko zavarovanje',phone:'+386 51 777 888',email:'petra.mlakar@gmail.com',city:'Ljubljana',source:'Facebook ad',assigned_setter:A[1],assigned_closer:A[2],status:'Reached - follow up later',next_action:'Follow up in 1 week',next_action_date:dOnly(5),last_contact_date:dOnly(-2),pain_point:'Interested but needs to talk to spouse first',monthly_amount:400,urgency:'Medium',trust_level:'Medium',quality_rating:'Medium',created_by:A[1],created_at:dISO(-7)},
+    {id:L.tomaz,name:'Tomaž Bizjak',product:'Pokojninsko zavarovanje',phone:'+386 40 333 222',email:'tomaz.b@outlook.com',city:'Velenje',source:'Website',assigned_setter:A[2],assigned_closer:A[1],status:'Meeting completed',last_contact_date:dOnly(-1),pain_point:'Self-employed, no retirement savings',monthly_amount:600,urgency:'High',trust_level:'High',quality_rating:'Good',created_by:A[2],created_at:dISO(-10)},
+    {id:L.spela,name:'Špela Rozman',product:'Zdravstveno zavarovanje',phone:'+386 31 444 555',email:'',city:'Ptuj',source:'Cold call',assigned_setter:A[3],assigned_closer:'',status:'Lost',lost_reason:'Has existing solution',last_contact_date:dOnly(-4),urgency:'Low',trust_level:'Low',quality_rating:'Poor',created_by:A[3],created_at:dISO(-9)},
+  ];
+  const meetings=[
+    {id:uid(),lead_id:L.janez,lead_name:'Janez Novak',meeting_date:atH(0,10,30),location:'Ljubljana, Čopova 14',setter:A[0],closer:A[1],confirmed:'Confirmed',risky:false,status:'Upcoming',potential_value:2400,created_by:A[0]},
+    {id:uid(),lead_id:L.ana,lead_name:'Ana Kovač',meeting_date:atH(0,14,0),location:'Maribor, Glavni trg 5',setter:A[2],closer:A[1],confirmed:'Pending',risky:true,risky_reason:'Said she might need to reschedule',status:'Upcoming',potential_value:1800,created_by:A[2]},
+    {id:uid(),lead_id:L.nina,lead_name:'Nina Kos',meeting_date:atH(1,11,0),location:'Kranj, Koroška cesta 2',setter:A[3],closer:A[3],confirmed:'Confirmed',risky:false,status:'Upcoming',potential_value:3600,created_by:A[3]},
+    {id:uid(),lead_id:L.luka,lead_name:'Luka Petek',meeting_date:atH(2,16,0),location:'Online (Zoom)',setter:A[1],closer:A[0],confirmed:'Pending',risky:false,status:'Upcoming',potential_value:1200,created_by:A[1]},
+    {id:uid(),lead_id:L.sara,lead_name:'Sara Zupan',meeting_date:atH(-3,15,0),location:'Ljubljana, BTC',setter:A[2],closer:A[3],confirmed:'Confirmed',risky:false,status:'Closed',outcome_notes:'Signed up for €800/mo plan. Very happy.',potential_value:4000,actual_provision:1200,setter_cut:360,closer_cut:840,provision_paid:true,created_by:A[2]},
+    {id:uid(),lead_id:L.tomaz,lead_name:'Tomaž Bizjak',meeting_date:atH(-1,13,0),location:'Velenje',setter:A[2],closer:A[1],confirmed:'Confirmed',risky:false,status:'Showed',outcome_notes:'Good meeting, considering. Following up.',potential_value:2800,created_by:A[2]},
+    {id:uid(),lead_id:L.miha,lead_name:'Miha Horvat',meeting_date:atH(-1,10,0),location:'Celje',setter:A[0],closer:A[0],confirmed:'Confirmed',risky:false,status:'No-show',noshow_reason:'Cancelled last minute',created_by:A[0]},
+  ];
+  const calls=[
+    {id:uid(),lead_id:L.janez,caller:A[0],called_at:dISO(-5),result:'Interested',notes:'Picked up immediately, has savings. Keen.',next_action:'Send info',next_action_date:dOnly(-4)},
+    {id:uid(),lead_id:L.janez,caller:A[0],called_at:dISO(-2),result:'Meeting booked',notes:'Booked for this week. Confirmed address.',next_action:'Confirm meeting',next_action_date:dOnly(0)},
+    {id:uid(),lead_id:L.ana,caller:A[2],called_at:dISO(-3),result:'Interested',notes:'Wants brochure first.',next_action:'Send info',next_action_date:dOnly(-2)},
+    {id:uid(),lead_id:L.ana,caller:A[2],called_at:dISO(-1),result:'Call back later',notes:'Busy, call tomorrow morning.',next_action:'Call tomorrow',next_action_date:dOnly(0)},
+    {id:uid(),lead_id:L.miha,caller:A[0],called_at:dISO(-8),result:'Meeting booked',notes:'Referral from Sara.',next_action:'Confirm meeting',next_action_date:dOnly(-2)},
+    {id:uid(),lead_id:L.marko,caller:A[0],called_at:dISO(-6),result:'No answer',notes:'Left voicemail.',next_action:'Call tomorrow',next_action_date:dOnly(-1)},
+    {id:uid(),lead_id:L.nina,caller:A[3],called_at:dISO(-4),result:'Meeting booked',notes:'Inheritance to invest, motivated.',next_action:'Confirm meeting',next_action_date:dOnly(1)},
+    {id:uid(),lead_id:L.petra,caller:A[1],called_at:dISO(-2),result:'Call back later',notes:'Discussing with husband.',next_action:'Follow up in 1 week',next_action_date:dOnly(5)},
+    {id:uid(),lead_id:L.tomaz,caller:A[2],called_at:dISO(-10),result:'Meeting booked',notes:'Self-employed, strong fit.',next_action:'Confirm meeting',next_action_date:dOnly(-2)},
+  ];
+  const accounts=[...ACCOUNTS_BASE.map(a=>({...a})),{id:uid(),name:'Eva Demo',password:'eva123',role:'employee',founder:false,created_by:'Aljaž Pelkič',created_at:dISO(-2)}];
+  // Availability: { agentName: { 'YYYY-MM-DD': 'off' } } — default is "working" unless marked off
+  const availability={};
+  accounts.forEach(a=>availability[a.name]={});
+  // Seed some example days off
+  availability['Aljaž Pelkič'][dOnly(3)]='off';
+  availability['Aljaž Pelkič'][dOnly(4)]='off';
+  availability['Juš Krek'][dOnly(1)]='off';
+  availability['Andraž Potočar'][dOnly(2)]='off';
+  availability['Andraž Potočar'][dOnly(3)]='off';
+  availability['Alex Slabanja'][dOnly(5)]='off';
+  return {leads,meetings,calls,accounts,availability};
+}
+
+//=================== STATE ===================
+let DB = seed();
+let S = { user:null, view:'today', sub:'team', leadTab:'overview', sel:null, modal:null, calMonth:new Date().getMonth(), calYear:new Date().getFullYear(), calSel:null, avMonth:new Date().getMonth(), avYear:new Date().getFullYear(), filterStatus:'', filterSource:'', filterAgent:'', filterProduct:'', search:'' };
+
+const today=dOnly(0), tomorrow=dOnly(1);
+
+//=================== RENDER ===================
+function render(){ document.getElementById('app').innerHTML = S.user ? shell() : login(); bind(); }
+
+function login(){
+  return `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center">
+    <div style="background:#0d0d0d;border:0.5px solid #2A2A2A;border-radius:14px;padding:36px 32px;width:460px">
+      <div style="margin-bottom:24px">
+        <div style="font-size:22px;font-weight:700;letter-spacing:-0.02em">TESTCRM</div>
+        <div style="font-size:11px;color:#A3A3A3;letter-spacing:0.1em;margin-top:3px">WEALTH EDITION · DEMO</div>
+      </div>
+      <div class="sec">Select account</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;max-height:240px;overflow-y:auto">
+        ${DB.accounts.map(a=>`<div class="login-acct" data-id="${a.id}" style="border:${S._loginSel===a.id?'1px solid #D4AF37':'0.5px solid #2A2A2A'};border-radius:8px;padding:10px 12px;cursor:pointer;background:${S._loginSel===a.id?'#111008':'#111'};display:flex;align-items:center;gap:10px">
+          ${avatar(a.name,30)}
+          <div style="min-width:0"><div style="font-weight:500;font-size:12px;color:#F5F5F5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name)}</div><div style="font-size:10px;color:${a.role==='admin'?'#D4AF37':'#A3A3A3'};font-weight:500;margin-top:1px">${a.role==='admin'?'Admin':'Employee'}</div></div>
+        </div>`).join('')}
+      </div>
+      ${S._loginSel?`<div style="font-size:10px;color:#A3A3A3;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.06em">Password for ${esc(DB.accounts.find(a=>a.id===S._loginSel).name)}</div>
+        <input id="login-pw" type="password" placeholder="Enter password" value="${esc(S._loginPw||'')}" style="margin-bottom:10px"/>
+        <div style="font-size:10px;color:#555;margin-bottom:10px">Demo hint: password is shown on the card's name — e.g. "aljaz123". Or just click Sign in.</div>`:''}
+      ${S._loginErr?`<div style="color:#cc4444;font-size:12px;margin-bottom:10px">${S._loginErr}</div>`:''}
+      <button class="btn" id="login-btn" style="width:100%;justify-content:center;padding:10px;${S._loginSel?'':'background:#1a1a1a;color:#333'}">Sign in →</button>
+    </div>
+  </div>`;
+}
+
+const NAV=[['today','Today','◈'],['leads','Leads','◎'],['meetings','Meetings','◷'],['calendar','Calendar','▦'],['availability','Availability','◰'],['dashboard','Performance','◆']];
+function shell(){
+  const nav=[...NAV]; if(S.user.role==='admin') nav.push(['accounts','Accounts','⊕']);
+  const cur=nav.find(n=>n[0]===S.view)||NAV[0];
+  return `<div class="demo-banner">DEMO MODE · sample data · changes reset when you refresh</div>
+  <div style="display:flex;height:calc(100vh - 27px);overflow:hidden">
+    <div style="width:200px;flex-shrink:0;border-right:0.5px solid #2A2A2A;background:#080808;display:flex;flex-direction:column">
+      <div style="padding:18px 16px 16px;border-bottom:0.5px solid #2A2A2A">
+        <div style="font-size:20px;font-weight:700;letter-spacing:-0.02em">TEST<span style="color:#D4AF37">CRM</span></div>
+        <div style="font-size:9px;color:#A3A3A3;letter-spacing:0.12em;margin-top:2px">WEALTH EDITION</div>
+      </div>
+      <div style="padding:6px 0;flex:1">
+        ${nav.map(n=>`<div class="navitem" data-v="${n[0]}" style="display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;font-size:12px;color:${S.view===n[0]?'#D4AF37':'#A3A3A3'};background:${S.view===n[0]?'#111008':'transparent'};border-right:2px solid ${S.view===n[0]?'#D4AF37':'transparent'};font-weight:${S.view===n[0]?500:400};user-select:none">
+          <span style="font-size:14px;width:16px;text-align:center;opacity:${S.view===n[0]?1:0.6}">${n[2]}</span>${n[1]}</div>`).join('')}
+      </div>
+      <div style="padding:12px 16px;border-top:0.5px solid #2A2A2A;display:flex;align-items:center;gap:10px">
+        ${avatar(S.user.name,30)}
+        <div style="flex:1;min-width:0"><div style="font-weight:500;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(S.user.name)}</div><div style="font-size:10px;color:${S.user.role==='admin'?'#D4AF37':'#A3A3A3'};font-weight:500">${S.user.role==='admin'?'Admin':'Employee'}</div></div>
+        <button id="signout" title="Sign out" style="background:none;border:none;color:#A3A3A3;font-size:16px;padding:0">⏻</button>
+      </div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+      <div style="padding:11px 24px;border-bottom:0.5px solid #2A2A2A;background:#080808;display:flex;align-items:center">
+        <span style="color:#D4AF37;font-size:14px;margin-right:8px">${cur[2]}</span>
+        <span style="font-weight:500;font-size:15px">${cur[1]}</span>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:20px 24px">${body()}</div>
+    </div>
+  </div>
+  ${S.modal?modalHTML():''}`;
+}
+
+function body(){
+  if(S.view==='today')return vToday();
+  if(S.view==='leads')return vLeads();
+  if(S.view==='meetings')return vMeetings();
+  if(S.view==='calendar')return vCalendar();
+  if(S.view==='availability')return vAvailability();
+  if(S.view==='dashboard')return vDashboard();
+  if(S.view==='accounts')return vAccounts();
+  return '';
+}
+
+//--------- TODAY ---------
+function vToday(){
+  const tM=DB.meetings.filter(m=>m.meeting_date&&m.meeting_date.startsWith(today)&&m.status==='Upcoming');
+  const nc=DB.meetings.filter(m=>m.confirmed==='Pending'&&m.status==='Upcoming');
+  const tmM=DB.meetings.filter(m=>m.meeting_date&&m.meeting_date.startsWith(tomorrow)&&m.status==='Upcoming');
+  const cd=DB.leads.filter(l=>l.next_action_date===today&&!['Closed','Lost'].includes(l.status));
+  const od=DB.leads.filter(l=>l.next_action_date&&l.next_action_date<today&&!['Closed','Lost'].includes(l.status));
+  const h=new Date().getHours(),greet=h<12?'morning':h<17?'afternoon':'evening';
+  const total=tM.length+nc.length+tmM.length+cd.length+od.length;
+  const mc=(m,bc)=>`<div class="card meeting-open" data-id="${m.id}" style="margin-bottom:8px;cursor:pointer;border-left:2px solid ${bc};border-radius:0 10px 10px 0;padding:11px 13px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><div style="font-weight:500;font-size:13px;color:#F5F5F5;margin-bottom:2px">${esc(m.lead_name)}</div><div style="font-size:11px;color:#A3A3A3">${fmtDT(m.meeting_date)} · ${esc(m.location||'No location')}</div></div>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">${m.risky?'<span class="badge" style="background:#180505;color:#cc4444">⚠ RISKY</span>':''}${m.confirmed==='Pending'?'<span class="badge" style="background:#181200;color:#c8a030">Unconfirmed</span>':''}</div>
+    </div></div>`;
+  const tc=(l,bc,act)=>`<div class="card lead-open" data-id="${l.id}" style="margin-bottom:8px;cursor:pointer;border-left:2px solid ${bc};border-radius:0 10px 10px 0;padding:10px 13px">
+    <div style="display:flex;align-items:center;gap:8px">${avatar(l.name,24)}<div style="flex:1;min-width:0"><div style="font-weight:500;font-size:12px;color:#F5F5F5">${esc(l.name)}</div><div style="font-size:11px;color:#A3A3A3">${esc(l.phone||'')}</div></div></div>
+    <div style="font-size:11px;color:${bc};margin-top:5px;padding-left:32px">→ ${esc(act)}</div></div>`;
+  return `<div style="margin-bottom:20px;padding-bottom:16px;border-bottom:0.5px solid #2A2A2A">
+    <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">Good ${greet}, ${esc(S.user.name.split(' ')[0])}</div>
+    <div style="font-size:12px;color:#A3A3A3;margin-top:3px">${total===0?'Pipeline clear. No action required.':`<span style="color:#D4AF37;font-weight:600">${total}</span> item${total!==1?'s':''} need your attention.`}</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div>
+      <div class="sec">Today's meetings (${tM.length})</div>
+      ${tM.length?tM.map(m=>mc(m,'#D4AF37')).join(''):'<div style="color:#A3A3A3;font-size:12px;margin-bottom:14px">No meetings today</div>'}
+      <hr class="divider"><div class="sec">Needs confirmation (${nc.length})</div>
+      ${nc.length?nc.map(m=>mc(m,'#c8a030')).join(''):'<div style="color:#A3A3A3;font-size:12px;margin-bottom:14px">All confirmed ✓</div>'}
+      <hr class="divider"><div class="sec">Tomorrow (${tmM.length})</div>
+      ${tmM.length?tmM.map(m=>mc(m,'#5577bb')).join(''):'<div style="color:#A3A3A3;font-size:12px">No meetings tomorrow</div>'}
+    </div>
+    <div>
+      <div class="sec">Calls due today (${cd.length})</div>
+      ${cd.length?cd.map(l=>tc(l,'#44aa66',l.next_action||'Follow up')).join(''):'<div style="color:#A3A3A3;font-size:12px;margin-bottom:14px">No calls due today</div>'}
+      <hr class="divider"><div class="sec">Overdue (${od.length})</div>
+      ${od.length?od.map(l=>tc(l,'#cc4444','Due '+fmt(l.next_action_date))).join(''):'<div style="color:#A3A3A3;font-size:12px">Nothing overdue ✓</div>'}
+    </div>
+  </div>`;
+}
+
+//--------- LEADS ---------
+function vLeads(){
+  const names=DB.accounts.map(a=>a.name);
+  const fl=DB.leads.filter(l=>{
+    if(S.search&&!l.name.toLowerCase().includes(S.search.toLowerCase())&&!(l.phone||'').includes(S.search))return false;
+    if(S.filterStatus&&l.status!==S.filterStatus)return false;
+    if(S.filterSource&&l.source!==S.filterSource)return false;
+    if(S.filterProduct&&l.product!==S.filterProduct)return false;
+    if(S.filterAgent&&l.assigned_setter!==S.filterAgent&&l.assigned_closer!==S.filterAgent)return false;
+    return true;
+  });
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+    <div style="display:flex;align-items:center;gap:8px;background:#111;border:0.5px solid #2A2A2A;border-radius:4px;padding:6px 12px;flex:1;min-width:160px;max-width:240px">
+      <span style="color:#A3A3A3">🔍</span><input id="lead-search" placeholder="Search name, phone…" value="${esc(S.search)}" style="border:none;background:transparent;padding:0"/>
+    </div>
+    <select id="f-product" style="width:auto"><option value="">All products</option>${PRODUCTS.map(p=>`<option ${S.filterProduct===p?'selected':''}>${esc(p)}</option>`).join('')}</select>
+    <select id="f-status" style="width:auto"><option value="">All statuses</option>${LEAD_STATUSES.map(s=>`<option ${S.filterStatus===s?'selected':''}>${s}</option>`).join('')}</select>
+    <select id="f-source" style="width:auto"><option value="">All sources</option>${SOURCES.map(s=>`<option ${S.filterSource===s?'selected':''}>${s}</option>`).join('')}</select>
+    <select id="f-agent" style="width:auto"><option value="">All agents</option>${names.map(n=>`<option ${S.filterAgent===n?'selected':''}>${esc(n)}</option>`).join('')}</select>
+    <div style="margin-left:auto;display:flex;gap:8px"><button class="btn-o" id="export-csv">⬇ Export CSV</button><button class="btn" id="add-lead">+ Add lead</button></div>
+  </div>
+  <div style="font-size:11px;color:#A3A3A3;margin-bottom:8px">${fl.length} lead${fl.length!==1?'s':''}</div>
+  <div style="background:#080808;border:0.5px solid #2A2A2A;border-radius:10px;overflow:hidden">
+    ${fl.length===0?'<div style="padding:40px;text-align:center;color:#A3A3A3;font-size:13px">No leads found.</div>':
+    `<div style="overflow-x:auto"><table style="min-width:1080px">
+      <thead><tr><th>Name</th><th>Product</th><th>Phone</th><th>City</th><th>Setter</th><th>Closer</th><th>Status</th><th>Last contact</th><th>Due</th></tr></thead>
+      <tbody>${fl.map(l=>{const lt=lastTouched(l.id);return `<tr class="click lead-open" data-id="${l.id}">
+        <td style="color:#F5F5F5;font-weight:500"><div style="display:flex;align-items:center;gap:8px">${avatar(l.name,24)}${esc(l.name)}</div></td>
+        <td>${l.product?prodBadge(l.product):'—'}</td>
+        <td>${telLink(l.phone)}</td><td>${esc(l.city||'—')}</td>
+        <td>${esc(l.assigned_setter||'—')}</td><td>${esc(l.assigned_closer||'—')}</td>
+        <td>${badge(l.status)}</td>
+        <td style="font-size:11px">${lt?`<span style="color:#F5F5F5">${esc(lt.result)}</span><br><span style="color:#A3A3A3">${esc((lt.caller||'').split(' ')[0])} · ${fmt(lt.called_at)}</span>`:'<span style="color:#555">No contact yet</span>'}</td>
+        <td style="font-size:11px;color:${l.next_action_date&&l.next_action_date<today?'#cc4444':'#A3A3A3'}">${fmt(l.next_action_date)}</td>
+      </tr>`;}).join('')}</tbody></table></div>`}
+  </div>`;
+}
+
+//--------- MEETINGS ---------
+function vMeetings(){
+  const up=DB.meetings.filter(m=>m.status==='Upcoming');
+  const pa=DB.meetings.filter(m=>m.status!=='Upcoming');
+  const row=m=>{const[bg,fg]=MC[m.status]||['#151515','#A3A3A3'];const isT=m.meeting_date&&m.meeting_date.startsWith(today);const isTm=m.meeting_date&&m.meeting_date.startsWith(tomorrow);
+    return `<div class="card" style="margin-bottom:8px;padding:13px 15px;border-left:${m.risky?'2px solid #cc4444':isT?'2px solid #D4AF37':'0.5px solid #2A2A2A'};border-radius:${m.risky||isT?'0 10px 10px 0':'10px'}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <div><div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+          <span class="lead-open" data-id="${m.lead_id}" style="font-weight:600;font-size:13px;color:#F5F5F5;cursor:pointer">${esc(m.lead_name||'Meeting')}</span>
+          ${isT?'<span class="badge" style="background:#181200;color:#D4AF37">TODAY</span>':''}${isTm?'<span class="badge" style="background:#0d1020;color:#5577bb">TOMORROW</span>':''}${m.risky?'<span class="badge" style="background:#180505;color:#cc4444">⚠ RISKY</span>':''}
+        </div>
+        <div style="font-size:11px;color:#A3A3A3">${fmtDT(m.meeting_date)} · ${esc(m.location||'No location')}</div>
+        <div style="font-size:11px;color:#A3A3A3">Setter: ${esc(m.setter||'—')} · Closer: ${esc(m.closer||'—')}</div></div>
+        <div style="display:flex;gap:8px;align-items:center"><span class="badge" style="background:${bg};color:${fg}">${m.status}</span><button class="btn-sm meeting-open" data-id="${m.id}" style="background:transparent;border:0.5px solid #2A2A2A;border-radius:4px;color:#A3A3A3">✏</button></div>
+      </div>
+      ${m.status==='Upcoming'?`<div style="border-top:0.5px solid #2A2A2A;padding-top:9px">
+        <div style="font-size:10px;color:#A3A3A3;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.06em">Confirmation: <span style="color:#F5F5F5;text-transform:none;letter-spacing:0">${m.confirmed}</span></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${[['Confirmed','#44aa66'],["Didn't answer",'#c8a030'],['Reschedule','#9966cc'],['Cancelled','#A3A3A3'],['Risky','#cc4444']].map(([s,c])=>`<button class="pill confirm-btn" data-id="${m.id}" data-val="${s}" style="border-color:${c}44;color:${m.confirmed===s?'#080808':'#A3A3A3'};background:${m.confirmed===s?c:'transparent'}">${s}</button>`).join('')}</div>
+        <div style="margin-top:8px"><button class="pill copy-confirm" data-id="${m.id}" style="border-color:#D4AF3744;color:#D4AF37" title="Copy a confirmation text to send the client">📋 Copy confirmation message</button></div>
+      </div>`:''}
+      ${m.outcome_notes?`<div style="font-size:12px;color:#A3A3A3;margin-top:8px;border-top:0.5px solid #1e1e1e;padding-top:8px">${esc(m.outcome_notes)}</div>`:''}
+      ${m.actual_provision?`<div style="font-size:12px;color:#D4AF37;font-weight:600;margin-top:6px">€${Number(m.actual_provision).toLocaleString('sl-SI')} provision · Setter: €${Number(m.setter_cut||0).toLocaleString('sl-SI')} · Closer: €${Number(m.closer_cut||0).toLocaleString('sl-SI')}${m.provision_paid?' · ✓ Paid':' · Unpaid'}</div>`:''}
+    </div>`;};
+  return `<div style="margin-bottom:14px"><span style="font-size:11px;color:#A3A3A3">${DB.meetings.length} meetings</span></div>
+    <div class="sec">Upcoming (${up.length})</div>${up.length?up.map(row).join(''):'<div style="color:#A3A3A3;font-size:12px;margin-bottom:14px">No upcoming meetings</div>'}
+    ${pa.length?'<hr class="divider"><div class="sec">Past ('+pa.length+')</div>'+pa.map(row).join(''):''}`;
+}
+
+//--------- CALENDAR ---------
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function vCalendar(){
+  const y=S.calYear,mo=S.calMonth;
+  const first=new Date(y,mo,1);let sd=first.getDay();sd=sd===0?6:sd-1;
+  const last=new Date(y,mo+1,0).getDate();
+  const cells=[];for(let i=0;i<sd;i++)cells.push(null);for(let d=1;d<=last;d++)cells.push(d);while(cells.length%7)cells.push(null);
+  const dayISO=d=>`${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  const onDay=d=>d?DB.meetings.filter(m=>m.meeting_date&&m.meeting_date.startsWith(dayISO(d))):[];
+  const DOT={'Upcoming':'#D4AF37','Showed':'#44aa66','Closed':'#D4AF37','No-show':'#cc4444','Rescheduled':'#c8a030','Cancelled':'#555'};
+  const ws=new Date();ws.setDate(ws.getDate()-(ws.getDay()===0?6:ws.getDay()-1));ws.setHours(0,0,0,0);
+  const we=new Date(ws);we.setDate(we.getDate()+7);
+  const weekM=DB.meetings.filter(m=>{const d=new Date(m.meeting_date);return d>=ws&&d<we;}).sort((a,b)=>a.meeting_date>b.meeting_date?1:-1);
+  const selM=S.calSel?onDay(S.calSel):[];
+  return `<div style="display:grid;grid-template-columns:1fr 300px;gap:20px;height:100%">
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="btn-sm cal-prev" style="background:transparent;border:0.5px solid #2A2A2A;border-radius:4px;color:#A3A3A3;font-size:16px;padding:4px 10px">‹</button>
+          <span style="font-weight:600;font-size:16px;min-width:160px">${MONTHS[mo]} ${y}</span>
+          <button class="btn-sm cal-next" style="background:transparent;border:0.5px solid #2A2A2A;border-radius:4px;color:#A3A3A3;font-size:16px;padding:4px 10px">›</button>
+        </div>
+        <button class="btn-o cal-today">Today</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px">${DOW.map(d=>`<div style="text-align:center;font-size:10px;font-weight:600;color:#A3A3A3;padding:4px 0;text-transform:uppercase;letter-spacing:0.08em">${d}</div>`).join('')}</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">
+        ${cells.map(d=>{const iso=d?dayISO(d):null;const dm=d?onDay(d):[];const isT=iso===today;const isSel=d===S.calSel;
+          return `<div class="${d?'cal-day':''}" data-d="${d||''}" style="min-height:72px;background:${isSel?'#181200':isT?'#111008':'#111'};border:${isSel?'0.5px solid #D4AF37':isT?'0.5px solid #D4AF3744':'0.5px solid #1e1e1e'};border-radius:6px;padding:6px 7px;cursor:${d?'pointer':'default'};opacity:${d?1:0.2}">
+            ${d?`<div style="font-size:12px;font-weight:${isT?700:400};color:${isT||isSel?'#D4AF37':'#F5F5F5'};margin-bottom:4px">${d}</div>
+              ${dm.slice(0,3).map(m=>`<div class="meeting-open" data-id="${m.id}" style="font-size:10px;color:#F5F5F5;background:#1e1a08;border-radius:3px;padding:2px 5px;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:2px solid ${DOT[m.status]||'#D4AF37'}">${m.meeting_date.slice(11,16)} ${esc(m.lead_name||'Meeting')}</div>`).join('')}
+              ${dm.length>3?`<div style="font-size:10px;color:#D4AF37">+${dm.length-3} more</div>`:''}`:''}
+          </div>`;}).join('')}
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px"><div class="sec">This week</div>
+        ${weekM.length?weekM.map(m=>`<div class="meeting-open" data-id="${m.id}" style="display:flex;gap:8px;padding:7px 0;border-bottom:0.5px solid #1e1e1e;cursor:pointer">
+          <div style="width:3px;background:${DOT[m.status]||'#D4AF37'};border-radius:2px;flex-shrink:0"></div>
+          <div style="flex:1;min-width:0"><div style="font-size:12px;color:#F5F5F5;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.lead_name||'Meeting')}</div><div style="font-size:11px;color:#A3A3A3">${fmtDT(m.meeting_date)}</div>${m.location?`<div style="font-size:10px;color:#A3A3A3">📍 ${esc(m.location)}</div>`:''}</div>
+        </div>`).join(''):'<div style="color:#A3A3A3;font-size:12px">No meetings this week</div>'}
+      </div>
+      ${S.calSel?`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div class="sec" style="margin-bottom:0">${S.calSel} ${MONTHS[mo]}</div><button class="btn btn-sm cal-add" data-date="${dayISO(S.calSel)}">+ Add</button></div>
+        ${selM.length?selM.map(m=>{const[bg,fg]=MC[m.status]||['#151515','#A3A3A3'];return `<div class="meeting-open" data-id="${m.id}" style="padding:8px 0;border-bottom:0.5px solid #1e1e1e;cursor:pointer"><div style="display:flex;justify-content:space-between;margin-bottom:2px"><span style="font-size:12px;color:#F5F5F5;font-weight:500">${esc(m.lead_name||'Meeting')}</span><span class="badge" style="background:${bg};color:${fg}">${m.status}</span></div><div style="font-size:11px;color:#A3A3A3">${m.meeting_date.slice(11,16)} · ${esc(m.location||'No location')}</div></div>`;}).join(''):'<div style="color:#A3A3A3;font-size:12px">No meetings this day</div>'}
+      </div>`:''}
+    </div>
+  </div>`;
+}
+
+//--------- AVAILABILITY ---------
+function isOff(name,iso){ return DB.availability[name] && DB.availability[name][iso]==='off'; }
+function vAvailability(){
+  const y=S.avYear,mo=S.avMonth;
+  const first=new Date(y,mo,1);let sd=first.getDay();sd=sd===0?6:sd-1;
+  const last=new Date(y,mo+1,0).getDate();
+  const cells=[];for(let i=0;i<sd;i++)cells.push(null);for(let d=1;d<=last;d++)cells.push(d);while(cells.length%7)cells.push(null);
+  const dayISO=d=>`${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  const me=S.user.name;
+
+  // Team overview: next 14 days
+  const days=[];for(let i=0;i<14;i++){const dt=new Date();dt.setDate(dt.getDate()+i);days.push(dt);}
+  const fmtShort=dt=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dt.getDay()]+' '+dt.getDate()+'.'+(dt.getMonth()+1)+'.';
+  const isoOf=dt=>dt.toISOString().slice(0,10);
+  const mtgCountOn=iso=>DB.meetings.filter(m=>m.meeting_date&&m.meeting_date.startsWith(iso)&&m.status==='Upcoming').length;
+
+  return `<div style="margin-bottom:8px;font-size:13px;color:#A3A3A3">Mark which days you work. Days you mark <span style="color:#cc4444">off</span> tell the team you're unavailable for meetings. Everyone is assumed working unless marked off.</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px">
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="btn-sm av-prev" style="background:transparent;border:0.5px solid #2A2A2A;border-radius:4px;color:#A3A3A3;font-size:16px;padding:4px 10px">‹</button>
+          <span style="font-weight:600;font-size:15px;min-width:150px">${MONTHS[mo]} ${y}</span>
+          <button class="btn-sm av-next" style="background:transparent;border:0.5px solid #2A2A2A;border-radius:4px;color:#A3A3A3;font-size:16px;padding:4px 10px">›</button>
+        </div>
+        <span style="font-size:11px;color:#A3A3A3">Your calendar — click to toggle</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px">${DOW.map(d=>`<div style="text-align:center;font-size:10px;font-weight:600;color:#A3A3A3;padding:4px 0;text-transform:uppercase;letter-spacing:0.08em">${d}</div>`).join('')}</div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">
+        ${cells.map(d=>{if(!d)return '<div style="min-height:52px;opacity:0.15"></div>';
+          const iso=dayISO(d);const off=isOff(me,iso);const isT=iso===today;const mc=mtgCountOn(iso);
+          return `<div class="av-day" data-d="${iso}" style="min-height:52px;border-radius:6px;padding:5px 6px;cursor:pointer;border:0.5px solid ${isT?'#D4AF37':'#1e1e1e'};background:${off?'#180505':'#0a1a0c'}">
+            <div style="font-size:12px;font-weight:${isT?700:400};color:${off?'#cc4444':'#44aa66'}">${d}</div>
+            <div style="font-size:9px;margin-top:2px;color:${off?'#cc4444':'#44aa66'};font-weight:500">${off?'OFF':'Work'}</div>
+            ${mc?`<div style="font-size:8px;color:#D4AF37;margin-top:1px">${mc} mtg</div>`:''}
+          </div>`;}).join('')}
+      </div>
+      <div style="display:flex;gap:16px;margin-top:12px;font-size:11px;color:#A3A3A3">
+        <span><span style="display:inline-block;width:10px;height:10px;background:#0a1a0c;border:0.5px solid #44aa66;border-radius:2px;vertical-align:middle"></span> Working</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:#180505;border:0.5px solid #cc4444;border-radius:2px;vertical-align:middle"></span> Off</span>
+      </div>
+    </div>
+    <div>
+      <div class="sec">Team availability — next 14 days</div>
+      <div style="overflow-x:auto"><table style="font-size:11px">
+        <thead><tr><th style="position:sticky;left:0;background:#080808">Day</th><th style="text-align:center">Mtgs</th>${DB.accounts.map(a=>`<th style="text-align:center" title="${esc(a.name)}">${esc(a.name.split(' ')[0])}</th>`).join('')}</tr></thead>
+        <tbody>${days.map(dt=>{const iso=isoOf(dt);const isT=iso===today;const mc=mtgCountOn(iso);const avail=DB.accounts.filter(a=>!isOff(a.name,iso)).length;
+          return `<tr style="${isT?'background:#111008':''}">
+            <td style="position:sticky;left:0;background:${isT?'#111008':'#080808'};color:${isT?'#D4AF37':'#F5F5F5'};font-weight:${isT?600:400};white-space:nowrap">${fmtShort(dt)}</td>
+            <td style="text-align:center">${mc?`<span style="color:#D4AF37;font-weight:600">${mc}</span>`:'<span style="color:#2A2A2A">–</span>'}</td>
+            ${DB.accounts.map(a=>{const off=isOff(a.name,iso);return `<td style="text-align:center"><span title="${esc(a.name)} ${off?'OFF':'working'}" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${off?'#180505':'#0a2a12'};border:1px solid ${off?'#cc4444':'#44aa66'}"></span></td>`;}).join('')}
+          </tr>`;}).join('')}</tbody>
+      </table></div>
+      <div style="margin-top:14px;font-size:11px;color:#A3A3A3">Green dot = available · Red dot = off. The <span style="color:#D4AF37">Mtgs</span> column shows how many meetings need someone that day — cross-check against who's available.</div>
+    </div>
+  </div>`;
+}
+
+//--------- DASHBOARD ---------
+function vDashboard(){
+  const L=DB.leads,M=DB.meetings,C=DB.calls;
+  const closedDeals=L.filter(l=>l.status==='Closed').length;
+  const showed=M.filter(m=>['Showed','Closed'].includes(m.status)).length;
+  const totalProv=M.reduce((s,m)=>s+(m.actual_provision||0),0);
+  const unpaid=M.filter(m=>m.actual_provision&&!m.provision_paid).reduce((s,m)=>s+(m.actual_provision||0),0);
+  const ast=DB.accounts.map(a=>{
+    const bk=M.filter(m=>m.setter===a.name),sh=M.filter(m=>m.setter===a.name&&['Showed','Closed'].includes(m.status)),cl=M.filter(m=>m.closer===a.name&&m.status==='Closed'),ns=M.filter(m=>m.setter===a.name&&m.status==='No-show'),ca=C.filter(c=>c.caller===a.name);
+    const se=M.filter(m=>m.setter===a.name&&m.setter_cut).reduce((s,m)=>s+m.setter_cut,0),ce=M.filter(m=>m.closer===a.name&&m.closer_cut).reduce((s,m)=>s+m.closer_cut,0);
+    const sc=bk.length?Math.round((sh.length/bk.length*0.6+cl.length/bk.length*0.4)*100):null;
+    return {...a,bk,sh,cl,ns,ca,se,ce,sc};
+  });
+  const src={};L.forEach(l=>{if(!src[l.source])src[l.source]={t:0,m:0,sh:0,cl:0};src[l.source].t++;});
+  M.forEach(m=>{const l=L.find(x=>x.id===m.lead_id);if(l&&src[l.source]){src[l.source].m++;if(['Showed','Closed'].includes(m.status))src[l.source].sh++;if(m.status==='Closed')src[l.source].cl++;}});
+  const nsmap={};M.filter(m=>m.noshow_reason).forEach(m=>{nsmap[m.noshow_reason]=(nsmap[m.noshow_reason]||0)+1;});
+  const isC=S.sub==='commissions';
+  const tabBtn=t=>`<div class="tab ${S.sub===t?'active':''} sub-tab" data-s="${t}">${t==='commissions'?'💰 Commissions':t.charAt(0).toUpperCase()+t.slice(1)}</div>`;
+  let inner='';
+  if(S.sub==='team'){
+    inner=`<table><thead><tr><th>Agent</th><th>Calls</th><th>Booked</th><th>Showed</th><th>No-shows</th><th>Show %</th><th>Closed</th><th>Provision</th><th>Score</th></tr></thead><tbody>
+      ${ast.map(a=>`<tr><td style="color:#F5F5F5;font-weight:500"><div style="display:flex;align-items:center;gap:8px">${avatar(a.name,24)}${esc(a.name)}</div></td>
+        <td>${a.ca.length}</td><td>${a.bk.length}</td><td>${a.sh.length}</td><td style="color:${a.ns.length?'#cc4444':'#A3A3A3'}">${a.ns.length}</td><td>${pct(a.sh.length,a.bk.length)}</td>
+        <td style="color:#D4AF37;font-weight:600">${a.cl.length}</td><td style="color:#D4AF37;font-weight:600">${(a.se+a.ce)?'€'+Math.round(a.se+a.ce).toLocaleString('sl-SI'):'-'}</td>
+        <td>${a.sc===null?'<span style="color:#A3A3A3">—</span>':`<div style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-size:10px;font-weight:700;background:${a.sc>=60?'#0d0c03':a.sc>=35?'#181200':'#180505'};color:${a.sc>=60?'#D4AF37':a.sc>=35?'#c8a030':'#cc4444'};border:0.5px solid ${a.sc>=60?'#D4AF3733':a.sc>=35?'#c8a03033':'#cc444433'}">${a.sc}</div>`}</td></tr>`).join('')}
+    </tbody></table><div style="font-size:10px;color:#A3A3A3;margin-top:10px">Score = show rate (60%) + close rate (40%). Gold ring = 60+</div>`;
+  } else if(S.sub==='sources'){
+    inner=`<table><thead><tr><th>Source</th><th>Leads</th><th>Meetings</th><th>Showed</th><th>Show %</th><th>Closed</th><th>Close %</th></tr></thead><tbody>
+      ${Object.entries(src).sort((a,b)=>b[1].t-a[1].t).map(([s,v])=>`<tr><td style="color:#F5F5F5;font-weight:500">${esc(s)}</td><td>${v.t}</td><td>${v.m}</td><td>${v.sh}</td><td>${pct(v.sh,v.m)}</td><td style="color:#D4AF37;font-weight:600">${v.cl}</td><td>${pct(v.cl,v.m)}</td></tr>`).join('')}
+    </tbody></table>`;
+  } else if(S.sub==='no-shows'){
+    const tot=Object.values(nsmap).reduce((a,b)=>a+b,0);
+    const risky=M.filter(m=>m.risky),normal=M.filter(m=>!m.risky);
+    const rs=risky.filter(m=>['Showed','Closed'].includes(m.status)).length,nrs=normal.filter(m=>['Showed','Closed'].includes(m.status)).length;
+    inner=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div><div class="sec">No-show breakdown</div>${Object.entries(nsmap).sort((a,b)=>b[1]-a[1]).map(([r,c])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.5px solid #1a1a1a;font-size:12px"><span style="color:#F5F5F5">${esc(r)}</span><div style="display:flex;align-items:center;gap:8px"><div style="width:80px;height:3px;background:#1a1a1a;border-radius:2px"><div style="width:${tot?c/tot*100:0}%;height:100%;background:#D4AF37;border-radius:2px"></div></div><span style="color:#D4AF37;font-weight:600;min-width:16px;text-align:right">${c}</span></div></div>`).join('')||'<div style="color:#A3A3A3;font-size:12px">No no-shows recorded</div>'}</div>
+      <div><div class="sec">Risky vs normal</div>
+        <div class="card" style="margin-bottom:8px;padding:10px 12px"><div style="font-size:10px;color:#A3A3A3;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px">⚠ Risky meetings</div><div style="font-size:13px">${risky.length} booked · <span style="color:#D4AF37;font-weight:600">${pct(rs,risky.length)}</span> showed</div></div>
+        <div class="card" style="padding:10px 12px"><div style="font-size:10px;color:#A3A3A3;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px">Normal meetings</div><div style="font-size:13px">${normal.length} booked · <span style="color:#D4AF37;font-weight:600">${pct(nrs,normal.length)}</span> showed</div></div>
+      </div></div>`;
+  } else if(S.sub==='commissions'){
+    inner=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px">
+        <div class="metric" style="background:#0d0c03;border-color:#8B7400"><div class="ml" style="color:#8B7400">Total earned</div><div class="mv g">€${Math.round(totalProv).toLocaleString('sl-SI')}</div></div>
+        <div class="metric" style="background:#0d0c03;border-color:#8B7400"><div class="ml" style="color:#8B7400">Unpaid provisions</div><div class="mv g">€${Math.round(unpaid).toLocaleString('sl-SI')}</div><div style="font-size:11px;color:#8B7400;margin-top:2px">Awaiting payout</div></div>
+        <div class="metric" style="background:#0d0c03;border-color:#8B7400"><div class="ml" style="color:#8B7400">Closed meetings</div><div class="mv g">${M.filter(m=>m.status==='Closed').length}</div></div>
+      </div>
+      <div style="background:#080800;border:0.5px solid #2A2A00;border-radius:10px;overflow:hidden;margin-bottom:16px">
+        <table><thead><tr style="background:#0d0c00">${['Agent','Deals','Setter earnings','Closer earnings','Total',''].map(h=>`<th style="color:#8B7400;border-bottom:0.5px solid #2A2A00">${h}</th>`).join('')}</tr></thead><tbody>
+          ${ast.map(a=>{const t=a.se+a.ce;return `<tr><td style="border-bottom:0.5px solid #1a1a00"><div style="display:flex;align-items:center;gap:8px">${avatar(a.name,24)}<span style="color:#F5F5F5;font-weight:500">${esc(a.name)}</span></div></td>
+            <td style="color:#c8a030;border-bottom:0.5px solid #1a1a00">${a.cl.length}</td><td style="color:#A3A3A3;border-bottom:0.5px solid #1a1a00">${a.se?'€'+Math.round(a.se).toLocaleString('sl-SI'):'-'}</td>
+            <td style="color:#A3A3A3;border-bottom:0.5px solid #1a1a00">${a.ce?'€'+Math.round(a.ce).toLocaleString('sl-SI'):'-'}</td><td style="color:#D4AF37;font-weight:700;font-size:14px;border-bottom:0.5px solid #1a1a00">${t?'€'+Math.round(t).toLocaleString('sl-SI'):'-'}</td>
+            <td style="border-bottom:0.5px solid #1a1a00">${t>0?`<span class="badge" style="background:#181400;color:#D4AF37;border:0.5px solid #D4AF3333">${pct(t,totalProv)} of total</span>`:''}</td></tr>`;}).join('')}
+        </tbody></table>
+      </div>
+      ${M.filter(m=>m.actual_provision&&!m.provision_paid).length?`<div class="sec" style="color:#8B7400">Unpaid provisions</div>${M.filter(m=>m.actual_provision&&!m.provision_paid).map(m=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:#0a0900;border:0.5px solid #2A2A00;border-radius:6px;margin-bottom:6px"><div><div style="font-size:12px;color:#F5F5F5;font-weight:500">${esc(m.lead_name||'Meeting')}</div><div style="font-size:11px;color:#8B7400">Closer: ${esc(m.closer||'—')} · Setter: ${esc(m.setter||'—')}</div></div><div style="text-align:right"><div style="font-size:15px;color:#D4AF37;font-weight:700">€${Number(m.actual_provision).toLocaleString('sl-SI')}</div></div></div>`).join('')}`:''}`;
+  }
+  return `<div style="background:${isC?'#060600':'transparent'};border-radius:10px;padding:${isC?'16px':'0'};border:${isC?'0.5px solid #2A2A00':'none'}">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px">
+      <div class="metric"><div class="ml">Total leads</div><div class="mv">${L.length}</div></div>
+      <div class="metric"><div class="ml">Deals closed</div><div class="mv g">${closedDeals}</div></div>
+      <div class="metric"><div class="ml">Show rate</div><div class="mv">${pct(showed,M.length)}</div><div style="font-size:11px;color:#A3A3A3;margin-top:2px">${showed}/${M.length} meetings</div></div>
+      <div class="metric" style="border-color:#D4AF3733;background:#0d0c03"><div class="ml">Total provisions</div><div class="mv g">€${Math.round(totalProv).toLocaleString('sl-SI')}</div>${unpaid?`<div style="font-size:11px;color:#A3A3A3;margin-top:2px">€${Math.round(unpaid).toLocaleString('sl-SI')} unpaid</div>`:''}</div>
+    </div>
+    <div style="display:flex;border-bottom:0.5px solid ${isC?'#3a3500':'#2A2A2A'};margin-bottom:16px">${['team','sources','no-shows','commissions'].map(tabBtn).join('')}</div>
+    ${inner}
+  </div>`;
+}
+
+//--------- ACCOUNTS ---------
+function vAccounts(){
+  const founders=DB.accounts.filter(a=>a.founder);
+  const emps=DB.accounts.filter(a=>!a.founder);
+  const isAdmin=S.user.role==='admin';
+  return `<div style="display:flex;justify-content:flex-end;margin-bottom:20px">${isAdmin?'<button class="btn" id="add-acct">+ Create account</button>':''}</div>
+    <div class="sec">Founders / Admins (locked)</div>
+    <div style="background:#080808;border:0.5px solid #2A2A2A;border-radius:10px;overflow:hidden;margin-bottom:24px">
+      <table><thead><tr><th>Account</th><th>Role</th><th>Status</th></tr></thead><tbody>
+        ${founders.map(a=>`<tr><td style="color:#F5F5F5"><div style="display:flex;align-items:center;gap:10px">${avatar(a.name,28)}<span style="font-weight:500">${esc(a.name)}</span></div></td><td><span style="color:#D4AF37;font-weight:600;font-size:11px">Admin</span></td><td><span style="color:#44aa66;font-size:11px">● Active</span></td></tr>`).join('')}
+      </tbody></table>
+    </div>
+    <div class="sec">Employee accounts (${emps.length})</div>
+    <div style="background:#080808;border:0.5px solid #2A2A2A;border-radius:10px;overflow:hidden">
+      ${emps.length===0?'<div style="padding:32px;text-align:center;color:#A3A3A3;font-size:13px">No employee accounts yet. Create one above.</div>':
+      `<table><thead><tr><th>Account</th><th>Role</th><th>Created by</th><th>Actions</th></tr></thead><tbody>
+        ${emps.map(e=>`<tr><td style="color:#F5F5F5"><div style="display:flex;align-items:center;gap:10px">${avatar(e.name,28)}<span style="font-weight:500">${esc(e.name)}</span></div></td>
+          <td><span style="color:${e.role==='admin'?'#D4AF37':'#A3A3A3'};font-weight:${e.role==='admin'?600:400};font-size:11px">${e.role==='admin'?'Admin':'Employee'}</span></td>
+          <td>${esc(e.created_by||'—')}</td>
+          <td>${isAdmin?`<div style="display:flex;gap:6px">
+            <button class="btn-sm acct-toggle" data-id="${e.id}" style="background:transparent;border:0.5px solid ${e.role==='admin'?'#2A2A2A':'#D4AF3766'};border-radius:4px;color:${e.role==='admin'?'#A3A3A3':'#D4AF37'}">${e.role==='admin'?'Revoke admin':'Grant admin'}</button>
+            <button class="btn-sm acct-del" data-id="${e.id}" style="background:transparent;border:0.5px solid #cc444444;border-radius:4px;color:#cc4444">Delete</button>
+          </div>`:''}</td></tr>`).join('')}
+      </tbody></table>`}
+    </div>`;
+}
+
+//=================== MODALS ===================
+function modalHTML(){
+  if(S.modal.type==='lead') return leadModal();
+  if(S.modal.type==='addLead') return addLeadModal();
+  if(S.modal.type==='meeting') return meetingModal();
+  if(S.modal.type==='addAcct') return addAcctModal();
+  return '';
+}
+
+function leadModal(){
+  const l=DB.leads.find(x=>x.id===S.modal.id);if(!l)return'';
+  const tab=S.leadTab;
+  const lc=DB.calls.filter(c=>c.lead_id===l.id).sort((a,b)=>a.called_at<b.called_at?1:-1);
+  const lm=DB.meetings.filter(m=>m.lead_id===l.id);
+  const names=DB.accounts.map(a=>a.name);
+  let inner='';
+  if(tab==='overview'){
+    const lt=lastTouched(l.id);
+    const H=s=>({__html:s}); // mark a value as raw HTML
+    const lastContactStr=lt?`<span style="color:#F5F5F5">${esc(lt.result)}</span> · ${esc((lt.caller||'').split(' ')[0])} · ${fmt(lt.called_at)}`:null;
+    const info=[['Product',l.product?H(prodBadge(l.product)):null],['Phone',l.phone?H(telLink(l.phone)):null],['Email',l.email],['City',l.city],['Source',l.source],['Setter',l.assigned_setter],['Closer',l.assigned_closer],['Status',H(badge(l.status))],['No-show',l.noshow_reason],['Lost reason',l.lost_reason],['Next action',l.next_action],['Due',fmt(l.next_action_date)],['Last contact',lastContactStr?H(lastContactStr):null]].filter(x=>x[1]);
+    const intel=[['Pain point',l.pain_point],['Situation',l.current_situation],['Objection',l.objection],['Monthly amount',l.monthly_amount?'€'+l.monthly_amount+'/mo':null],['Expectation',l.meeting_expectation]].filter(x=>x[1]);
+    inner=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div><div class="sec">Lead details</div><table style="font-size:12px"><tbody>${info.map(([k,v])=>`<tr style="border-bottom:0.5px solid #1a1a1a"><td style="padding:6px 0;color:#A3A3A3;font-size:11px;width:110px;border:none">${k}</td><td style="padding:6px 0;color:#F5F5F5;border:none">${(v&&v.__html!==undefined)?v.__html:(typeof v==='string'?esc(v):v)}</td></tr>`).join('')}</tbody></table>
+        <div style="margin-top:12px"><div style="font-size:10px;color:#A3A3A3;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.06em">Product</div><select id="lead-product"><option value="">—</option>${PRODUCTS.map(p=>`<option ${l.product===p?'selected':''}>${esc(p)}</option>`).join('')}</select></div>
+        <div style="margin-top:12px"><div style="font-size:10px;color:#A3A3A3;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.06em">Update status</div><select id="lead-status">${LEAD_STATUSES.map(s=>`<option ${l.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      </div>
+      <div><div class="sec">Intelligence</div>${intel.length?intel.map(([k,v])=>`<div style="margin-bottom:10px"><div style="font-size:10px;color:#A3A3A3;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:2px">${k}</div><div style="font-size:12px;color:${k==='Monthly amount'?'#D4AF37':'#F5F5F5'};font-weight:${k==='Monthly amount'?600:400}">${esc(v)}</div></div>`).join(''):'<div style="color:#A3A3A3;font-size:12px">No notes yet.</div>'}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${l.urgency?`<span class="badge" style="background:#151515;color:#A3A3A3;border:0.5px solid #2A2A2A">Urgency: ${l.urgency}</span>`:''}${l.trust_level?`<span class="badge" style="background:#151515;color:#A3A3A3;border:0.5px solid #2A2A2A">Trust: ${l.trust_level}</span>`:''}${l.quality_rating?`<span class="badge" style="background:#181200;color:#D4AF37;border:0.5px solid #D4AF3733">Quality: ${l.quality_rating}</span>`:''}</div>
+      </div></div>`;
+  } else if(tab==='calls'){
+    inner=`<div class="card" style="margin-bottom:16px"><div class="sec">Log a call</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="fld"><div class="l">Result</div><select id="call-result">${CALL_RESULTS.map(r=>`<option>${r}</option>`).join('')}</select></div>
+        <div class="fld"><div class="l">Next action</div><select id="call-next"><option value="">—</option>${NEXT_ACTIONS.map(a=>`<option>${a}</option>`).join('')}</select></div>
+      </div>
+      <div class="fld"><div class="l">Notes</div><textarea id="call-notes" rows="2" placeholder="What happened?"></textarea></div>
+      <div style="text-align:right"><button class="btn" id="log-call">Log call</button></div>
+    </div>
+    <div class="sec">History (${lc.length})</div>
+    ${lc.length?lc.map(c=>`<div class="card" style="margin-bottom:8px;padding:10px 12px"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-weight:500;font-size:12px;color:#F5F5F5">${esc(c.result)}</span><span style="font-size:10px;color:#A3A3A3">${esc(c.caller)} · ${fmtDT(c.called_at)}</span></div>${c.notes?`<div style="font-size:12px;color:#A3A3A3">${esc(c.notes)}</div>`:''}${c.next_action?`<div style="font-size:11px;color:#D4AF37;margin-top:3px">→ ${esc(c.next_action)}${c.next_action_date?' by '+fmt(c.next_action_date):''}</div>`:''}</div>`).join(''):'<div style="color:#A3A3A3;font-size:12px">No calls logged yet</div>'}`;
+  } else if(tab==='meetings'){
+    inner=`<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn book-meeting" data-lead="${l.id}">+ Book meeting</button></div>
+    ${lm.length?lm.map(m=>{const[bg,fg]=MC[m.status]||['#151515','#A3A3A3'];return `<div class="card" style="margin-bottom:8px;padding:10px 12px"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-weight:500;font-size:12px;color:#F5F5F5">${fmtDT(m.meeting_date)}</span><span class="badge" style="background:${bg};color:${fg}">${m.status}</span></div><div style="font-size:11px;color:#A3A3A3">${esc(m.location||'—')} · Closer: ${esc(m.closer||'—')}</div>${m.actual_provision?`<div style="font-size:11px;color:#D4AF37;font-weight:600;margin-top:4px">€${Number(m.actual_provision).toLocaleString('sl-SI')} provision</div>`:''}</div>`;}).join(''):'<div style="color:#A3A3A3;font-size:12px">No meetings yet</div>'}`;
+  }
+  return `<div class="overlay" data-close="1"><div class="modal modal-wide" style="padding:0;overflow:hidden;display:flex;flex-direction:column;max-height:92vh">
+    <div style="padding:18px 22px 0;border-bottom:0.5px solid #2A2A2A">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:12px">${avatar(l.name,40)}<div><div style="font-weight:600;font-size:16px;letter-spacing:-0.01em">${esc(l.name)}</div><div style="font-size:11px;color:#A3A3A3;margin-top:1px">${esc(l.phone||'')} · ${esc(l.city||'—')} · ${esc(l.source||'')}</div></div></div>
+        <div style="display:flex;gap:8px;align-items:center">${badge(l.status)}<button class="modal-close" style="background:none;border:none;font-size:18px;color:#A3A3A3">✕</button></div>
+      </div>
+      <div style="display:flex">${['overview','calls','meetings'].map(t=>`<div class="tab ${tab===t?'active':''} lead-tab" data-t="${t}">${t.charAt(0).toUpperCase()+t.slice(1)}</div>`).join('')}</div>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:18px 22px">${inner}</div>
+    <div style="padding:12px 22px;border-top:0.5px solid #2A2A2A;display:flex;justify-content:space-between;background:#0a0a0a"><button class="btn-d lead-delete" data-id="${l.id}">🗑 Delete</button><button class="btn-o modal-close">Close</button></div>
+  </div></div>`;
+}
+
+function addLeadModal(){
+  const names=DB.accounts.map(a=>a.name);
+  return `<div class="overlay" data-close="1"><div class="modal">
+    <div style="font-weight:600;font-size:15px;margin-bottom:4px">New lead</div><div style="font-size:12px;color:#A3A3A3;margin-bottom:18px">Add a new prospect</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div style="grid-column:1/-1" class="fld"><div class="l">Full name *</div><input id="nl-name" placeholder="Ime Priimek"/></div>
+      <div style="grid-column:1/-1" class="fld"><div class="l">Product</div><select id="nl-product"><option value="">—</option>${PRODUCTS.map(p=>`<option>${esc(p)}</option>`).join('')}</select></div>
+      <div class="fld"><div class="l">Phone</div><input id="nl-phone" placeholder="+386 …"/><div id="dup-warn" style="display:none;margin-top:6px;background:#181200;border:0.5px solid #D4AF3344;border-radius:4px;padding:7px 9px;font-size:11px;color:#c8a030"></div></div>
+      <div class="fld"><div class="l">City</div><input id="nl-city"/></div>
+      <div class="fld"><div class="l">Source</div><select id="nl-source">${SOURCES.map(s=>`<option>${s}</option>`).join('')}</select></div>
+      <div class="fld"><div class="l">Setter</div><select id="nl-setter"><option value="">—</option>${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px"><button class="btn-o modal-close">Cancel</button><button class="btn" id="save-lead">Add lead</button></div>
+  </div></div>`;
+}
+
+function meetingModal(){
+  const isNew=!S.modal.id;
+  const m=isNew?{meeting_date:S.modal.date?S.modal.date+'T09:00':'',location:'',setter:S.user.name,closer:S.user.name,confirmed:'Pending',risky:false,risky_reason:'',status:'Upcoming',lead_name:S.modal.leadName||''}:DB.meetings.find(x=>x.id===S.modal.id);
+  if(!m)return'';
+  const names=DB.accounts.map(a=>a.name);
+  const showProv=['Showed','Closed'].includes(m.status);
+  return `<div class="overlay" data-close="1"><div class="modal">
+    <div style="font-weight:600;font-size:15px;margin-bottom:3px">${isNew?'Book meeting':'Edit meeting'}</div><div style="font-size:12px;color:#A3A3A3;margin-bottom:18px">${esc(m.lead_name||'')}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div style="grid-column:1/-1" class="fld"><div class="l">Date & time *</div><input type="datetime-local" id="m-date" value="${m.meeting_date?m.meeting_date.slice(0,16):''}"/></div>
+      <div class="fld"><div class="l">Location</div><input id="m-loc" value="${esc(m.location||'')}" placeholder="Address or online"/></div>
+      <div class="fld"><div class="l">Setter</div><select id="m-setter"><option value="">—</option>${names.map(n=>`<option ${m.setter===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+      <div class="fld"><div class="l">Closer</div><select id="m-closer"><option value="">—</option>${names.map(n=>`<option ${m.closer===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+    </div>
+    <div style="border:0.5px solid #2A2A2A;border-radius:6px;padding:12px 14px;margin:12px 0;background:#0d0d0d">
+      <div style="font-size:10px;color:#A3A3A3;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px">Confirmation</div>
+      <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px">${CONFIRMATIONS.map(s=>`<button class="m-confirm" data-val="${s}" style="padding:4px 11px;border-radius:3px;border:0.5px solid ${m.confirmed===s?'#D4AF37':'#2A2A2A'};background:${m.confirmed===s?'#D4AF37':'transparent'};color:${m.confirmed===s?'#080808':'#A3A3A3'};font-size:11px;font-weight:500">${s}</button>`).join('')}</div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:#cc4444;font-weight:500"><input type="checkbox" id="m-risky" ${m.risky?'checked':''} style="width:auto"/> ⚠ Mark as Risky</label>
+      ${m.risky?`<input id="m-risky-reason" value="${esc(m.risky_reason||'')}" placeholder="Why risky?" style="margin-top:8px"/>`:''}
+    </div>
+    ${isNew?`<div style="border:0.5px solid #2A2A2A;border-radius:6px;padding:12px 14px;margin-bottom:12px;background:#0d0d0d">
+      <div style="font-size:10px;color:#A3A3A3;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px">Meeting quality check</div>
+      <div class="fld"><div class="l">Why are they interested? *</div><textarea id="q-why" rows="2" placeholder="Required — what's the real reason they agreed to meet?">${esc(S.modal._why||'')}</textarea></div>
+      <div class="fld"><div class="l">Realistic monthly amount (€) — if known</div><input type="number" id="q-budget" value="${S.modal._budget||''}" placeholder="optional"/></div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:#A3A3A3"><input type="checkbox" id="q-understands" ${S.modal._understands?'checked':''} style="width:auto"/> They understand this is an in-person financial overview <span style="color:#555">(optional)</span></label>
+    </div>`:''}
+    ${!isNew?`<div class="fld"><div class="l">Meeting status</div><select id="m-status">${MEETING_STATUSES.map(s=>`<option ${m.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      ${m.status==='No-show'?`<div class="fld"><div class="l">No-show reason</div><select id="m-noshow"><option value="">—</option>${NOSHOW_REASONS.map(r=>`<option ${m.noshow_reason===r?'selected':''}>${r}</option>`).join('')}</select></div>`:''}
+      <div class="fld"><div class="l">Outcome notes</div><textarea id="m-notes" rows="2" placeholder="How did it go?">${esc(m.outcome_notes||'')}</textarea></div>
+      ${showProv?`<div style="border:0.5px solid #D4AF3733;border-radius:6px;padding:12px 14px;background:#0d0c06"><div style="font-size:10px;color:#D4AF37;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px">Commission</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="fld"><div class="l">Potential value (€)</div><input type="number" id="m-pot" value="${m.potential_value||''}"/></div>
+          <div class="fld"><div class="l">Actual provision (€)</div><input type="number" id="m-prov" value="${m.actual_provision||''}"/></div>
+          <div class="fld"><div class="l">Setter cut (€)</div><input type="number" id="m-scut" value="${m.setter_cut||''}"/></div>
+          <div class="fld"><div class="l">Closer cut (€)</div><input type="number" id="m-ccut" value="${m.closer_cut||''}"/></div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;margin-top:8px;color:#A3A3A3"><input type="checkbox" id="m-paid" ${m.provision_paid?'checked':''} style="width:auto"/> Provision paid out</label>
+      </div>`:''}`:''}
+    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:20px;align-items:center">
+      <div>${!isNew&&m.status==='Upcoming'?`<button class="btn-o copy-confirm" data-id="${m.id}" title="Copy a Slovenian confirmation text to send the client">📋 Copy confirmation message</button>`:''}</div>
+      <div style="display:flex;gap:8px"><button class="btn-o modal-close">Cancel</button><button class="btn" id="save-meeting">${isNew?'Book meeting':'Save'}</button></div>
+    </div>
+  </div></div>`;
+}
+
+function addAcctModal(){
+  return `<div class="overlay" data-close="1"><div class="modal">
+    <div style="font-weight:600;font-size:15px;margin-bottom:4px">Create account</div><div style="font-size:12px;color:#A3A3A3;margin-bottom:20px">New accounts are employees by default.</div>
+    <div class="fld"><div class="l">Full name *</div><input id="ac-name" placeholder="Ime Priimek"/></div>
+    <div class="fld"><div class="l">Password *</div><input type="password" id="ac-pw" placeholder="Min 4 characters"/></div>
+    <div class="fld"><div class="l">Initial role</div><select id="ac-role"><option value="employee">Employee</option><option value="admin">Admin</option></select></div>
+    <div id="ac-err" style="color:#cc4444;font-size:12px;margin-bottom:10px;display:none"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px"><button class="btn-o modal-close">Cancel</button><button class="btn" id="save-acct">Create account</button></div>
+  </div></div>`;
+}
+
+//=================== EVENTS ===================
+function bind(){
+  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+  if(!S.user){
+    $$('.login-acct').forEach(el=>el.onclick=()=>{S._loginSel=el.dataset.id;S._loginPw='';S._loginErr='';render();});
+    const pw=$('#login-pw'); if(pw)pw.oninput=e=>S._loginPw=e.target.value;
+    if(pw)pw.onkeydown=e=>{if(e.key==='Enter')doLogin();};
+    const lb=$('#login-btn'); if(lb)lb.onclick=doLogin;
+    function doLogin(){
+      if(!S._loginSel){S._loginErr='Select an account first.';render();return;}
+      const a=DB.accounts.find(x=>x.id===S._loginSel);
+      // Demo: accept correct password OR empty (easy demo access)
+      if(S._loginPw==='' || S._loginPw===a.password){ S.user=a; S.view='today'; render(); }
+      else { S._loginErr='Incorrect password. (Tip: leave blank for demo.)'; render(); }
+    }
+    return;
+  }
+  const so=$('#signout'); if(so)so.onclick=()=>{S.user=null;S._loginSel=null;S._loginPw='';render();};
+  $$('.navitem').forEach(el=>el.onclick=()=>{S.view=el.dataset.v;S.sub='team';render();});
+
+  // open lead / meeting
+  $$('.tel-link').forEach(el=>el.onclick=e=>e.stopPropagation());
+  $$('.lead-open').forEach(el=>el.onclick=e=>{e.stopPropagation();S.modal={type:'lead',id:el.dataset.id};S.leadTab='overview';render();});
+  $$('.meeting-open').forEach(el=>el.onclick=e=>{e.stopPropagation();S.modal={type:'meeting',id:el.dataset.id};render();});
+
+  // confirm buttons (meetings list)
+  $$('.confirm-btn').forEach(el=>el.onclick=e=>{e.stopPropagation();const m=DB.meetings.find(x=>x.id===el.dataset.id);if(m)m.confirmed=el.dataset.val;render();});
+
+  // leads filters
+  const ls=$('#lead-search'); if(ls)ls.oninput=e=>{S.search=e.target.value;render();setTimeout(()=>{const n=document.querySelector('#lead-search');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length);}},0);};
+  const fst=$('#f-status'); if(fst)fst.onchange=e=>{S.filterStatus=e.target.value;render();};
+  const fpr=$('#f-product'); if(fpr)fpr.onchange=e=>{S.filterProduct=e.target.value;render();};
+  const fsr=$('#f-source'); if(fsr)fsr.onchange=e=>{S.filterSource=e.target.value;render();};
+  const fag=$('#f-agent'); if(fag)fag.onchange=e=>{S.filterAgent=e.target.value;render();};
+  const al=$('#add-lead'); if(al)al.onclick=()=>{S.modal={type:'addLead'};render();};
+
+  // export CSV (current filtered leads)
+  const ex=$('#export-csv'); if(ex)ex.onclick=()=>{
+    const names=DB.accounts.map(a=>a.name);
+    const fl=DB.leads.filter(l=>{
+      if(S.search&&!l.name.toLowerCase().includes(S.search.toLowerCase())&&!(l.phone||'').includes(S.search))return false;
+      if(S.filterStatus&&l.status!==S.filterStatus)return false;
+      if(S.filterSource&&l.source!==S.filterSource)return false;
+      if(S.filterProduct&&l.product!==S.filterProduct)return false;
+      if(S.filterAgent&&l.assigned_setter!==S.filterAgent&&l.assigned_closer!==S.filterAgent)return false;
+      return true;
+    });
+    const cols=['name','product','phone','email','city','source','assigned_setter','assigned_closer','status','next_action','next_action_date'];
+    const head=['Name','Product','Phone','Email','City','Source','Setter','Closer','Status','Next action','Due'];
+    const rows=[head.join(',')];
+    fl.forEach(l=>{
+      const lt=lastTouched(l.id);
+      const base=cols.map(c=>`"${String(l[c]==null?'':l[c]).replace(/"/g,'""')}"`);
+      base.push(`"${lt?(lt.result+' by '+lt.caller+' on '+fmt(lt.called_at)).replace(/"/g,'""'):''}"`);
+      rows.push(base.join(','));
+    });
+    rows[0]=head.join(',')+',Last contact';
+    const blob=new Blob(['\uFEFF'+rows.join('\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='leads_'+today+'.csv';document.body.appendChild(a);a.click();document.body.removeChild(a);
+  };
+
+  // live duplicate phone check in add-lead modal
+  const np=$('#nl-phone'); if(np)np.oninput=()=>{
+    const warn=$('#dup-warn');if(!warn)return;
+    const clean=np.value.replace(/[^\d]/g,'');
+    if(clean.length<6){warn.style.display='none';return;}
+    const dups=DB.leads.filter(l=>(l.phone||'').replace(/[^\d]/g,'').includes(clean));
+    if(dups.length){
+      warn.style.display='block';
+      warn.innerHTML='⚠ This phone number already exists: '+dups.map(d=>`<strong>${esc(d.name)}</strong>${d.assigned_setter?' — assigned to '+esc(d.assigned_setter):''}`).join('; ');
+    } else warn.style.display='none';
+  };
+
+  // dashboard subtabs
+  $$('.sub-tab').forEach(el=>el.onclick=()=>{S.sub=el.dataset.s;render();});
+
+  // calendar
+  const cp=$('.cal-prev'); if(cp)cp.onclick=()=>{if(S.calMonth===0){S.calMonth=11;S.calYear--;}else S.calMonth--;render();};
+  const cn=$('.cal-next'); if(cn)cn.onclick=()=>{if(S.calMonth===11){S.calMonth=0;S.calYear++;}else S.calMonth++;render();};
+  const ct=$('.cal-today'); if(ct)ct.onclick=()=>{const d=new Date();S.calMonth=d.getMonth();S.calYear=d.getFullYear();S.calSel=d.getDate();render();};
+  $$('.cal-day').forEach(el=>el.onclick=()=>{const d=parseInt(el.dataset.d);if(d){S.calSel=S.calSel===d?null:d;render();}});
+  const ca=$('.cal-add'); if(ca)ca.onclick=()=>{S.modal={type:'meeting',date:ca.dataset.date};render();};
+
+  // availability
+  const ap=$('.av-prev'); if(ap)ap.onclick=()=>{if(S.avMonth===0){S.avMonth=11;S.avYear--;}else S.avMonth--;render();};
+  const an=$('.av-next'); if(an)an.onclick=()=>{if(S.avMonth===11){S.avMonth=0;S.avYear++;}else S.avMonth++;render();};
+  $$('.av-day').forEach(el=>el.onclick=()=>{const iso=el.dataset.d;const me=S.user.name;if(!DB.availability[me])DB.availability[me]={};if(DB.availability[me][iso]==='off')delete DB.availability[me][iso];else DB.availability[me][iso]='off';render();});
+
+  // accounts
+  const aa=$('#add-acct'); if(aa)aa.onclick=()=>{S.modal={type:'addAcct'};render();};
+  $$('.acct-toggle').forEach(el=>el.onclick=()=>{const a=DB.accounts.find(x=>x.id===el.dataset.id);if(a)a.role=a.role==='admin'?'employee':'admin';render();});
+  $$('.acct-del').forEach(el=>el.onclick=()=>{if(confirm('Delete this account?')){DB.accounts=DB.accounts.filter(x=>x.id!==el.dataset.id);render();}});
+
+  // modal close
+  $$('.modal-close').forEach(el=>el.onclick=()=>{S.modal=null;render();});
+  $$('.overlay[data-close]').forEach(el=>el.onclick=e=>{if(e.target===el){S.modal=null;render();}});
+
+  // lead tabs
+  $$('.lead-tab').forEach(el=>el.onclick=()=>{S.leadTab=el.dataset.t;render();});
+
+  // lead status change
+  const lst=$('#lead-status'); if(lst)lst.onchange=e=>{const l=DB.leads.find(x=>x.id===S.modal.id);if(l)l.status=e.target.value;render();};
+  const lpr=$('#lead-product'); if(lpr)lpr.onchange=e=>{const l=DB.leads.find(x=>x.id===S.modal.id);if(l)l.product=e.target.value;render();};
+
+  // log call
+  const lcb=$('#log-call'); if(lcb)lcb.onclick=()=>{
+    const l=DB.leads.find(x=>x.id===S.modal.id);
+    const res=$('#call-result').value,next=$('#call-next').value,notes=$('#call-notes').value;
+    DB.calls.push({id:uid(),lead_id:l.id,caller:S.user.name,called_at:new Date().toISOString(),result:res,notes,next_action:next,next_action_date:next?dOnly(1):null});
+    if(next){l.next_action=next;l.next_action_date=dOnly(1);l.last_contact_date=today;}
+    render();
+  };
+
+  // delete lead
+  const ld=$('.lead-delete'); if(ld)ld.onclick=()=>{if(confirm('Delete this lead?')){DB.leads=DB.leads.filter(x=>x.id!==ld.dataset.id);DB.meetings=DB.meetings.filter(m=>m.lead_id!==ld.dataset.id);DB.calls=DB.calls.filter(c=>c.lead_id!==ld.dataset.id);S.modal=null;render();}};
+
+  // save lead
+  const sl=$('#save-lead'); if(sl)sl.onclick=()=>{
+    const name=$('#nl-name').value.trim();if(!name){alert('Name is required');return;}
+    DB.leads.unshift({id:uid(),name,product:$('#nl-product').value,phone:$('#nl-phone').value,city:$('#nl-city').value,source:$('#nl-source').value,assigned_setter:$('#nl-setter').value,assigned_closer:'',status:'New lead',next_action:'Call tomorrow',next_action_date:today,created_by:S.user.name,created_at:new Date().toISOString()});
+    S.modal=null;render();
+  };
+
+  // book meeting from lead
+  const bm=$('.book-meeting'); if(bm)bm.onclick=()=>{const l=DB.leads.find(x=>x.id===bm.dataset.lead);S.modal={type:'meeting',leadId:l.id,leadName:l.name};render();};
+
+  // meeting confirm pills in modal
+  $$('.m-confirm').forEach(el=>el.onclick=()=>{S._mConfirm=el.dataset.val;
+    // update visual immediately by mutating temp then re-render keeps it
+    if(S.modal.id){const m=DB.meetings.find(x=>x.id===S.modal.id);if(m)m.confirmed=el.dataset.val;}
+    else {S.modal._confirm=el.dataset.val;}
+    render();
+  });
+  // risky checkbox
+  const mr=$('#m-risky'); if(mr)mr.onchange=e=>{if(S.modal.id){const m=DB.meetings.find(x=>x.id===S.modal.id);if(m)m.risky=e.target.checked;}else{S.modal._risky=e.target.checked;}render();};
+  const mst=$('#m-status'); if(mst)mst.onchange=e=>{if(S.modal.id){const m=DB.meetings.find(x=>x.id===S.modal.id);if(m)m.status=e.target.value;render();}};
+
+  // quality gate fields persist across re-renders
+  const qw=$('#q-why'); if(qw)qw.oninput=e=>{S.modal._why=e.target.value;};
+  const qb=$('#q-budget'); if(qb)qb.oninput=e=>{S.modal._budget=e.target.value;};
+  const qu=$('#q-understands'); if(qu)qu.onchange=e=>{S.modal._understands=e.target.checked;};
+
+  // copy confirmation message
+  $$('.copy-confirm').forEach(el=>el.onclick=e=>{e.stopPropagation();const m=DB.meetings.find(x=>x.id===el.dataset.id);if(m)copyToClipboard(confirmMsg(m),el);});
+
+  // save meeting
+  const sm=$('#save-meeting'); if(sm)sm.onclick=()=>{
+    const date=$('#m-date').value;if(!date){alert('Date is required');return;}
+    const get=id=>{const e=document.getElementById(id);return e?e.value:'';};
+    const getC=id=>{const e=document.getElementById(id);return e?e.checked:false;};
+    if(S.modal.id){
+      const m=DB.meetings.find(x=>x.id===S.modal.id);
+      Object.assign(m,{meeting_date:date,location:get('m-loc'),setter:get('m-setter'),closer:get('m-closer'),
+        status:get('m-status')||m.status,noshow_reason:get('m-noshow'),outcome_notes:get('m-notes'),
+        risky_reason:get('m-risky-reason'),
+        potential_value:get('m-pot')?+get('m-pot'):null,actual_provision:get('m-prov')?+get('m-prov'):null,
+        setter_cut:get('m-scut')?+get('m-scut'):null,closer_cut:get('m-ccut')?+get('m-ccut'):null,provision_paid:getC('m-paid')});
+    } else {
+      const why=get('q-why').trim();
+      if(!why){alert('Please fill in "Why are they interested?" before booking — this prevents garbage meetings.');return;}
+      const lead=DB.leads.find(x=>x.id===S.modal.leadId);
+      DB.meetings.push({id:uid(),lead_id:S.modal.leadId||null,lead_name:S.modal.leadName||'',meeting_date:date,location:get('m-loc'),setter:get('m-setter'),closer:get('m-closer'),confirmed:S.modal._confirm||'Pending',risky:S.modal._risky||false,risky_reason:get('m-risky-reason'),status:'Upcoming',created_by:S.user.name,
+        q_why:why,q_budget:get('q-budget')?+get('q-budget'):null,q_understands:getC('q-understands')});
+      if(lead){lead.status='Meeting booked';if(!lead.pain_point)lead.pain_point=why;if(get('q-budget')&&!lead.monthly_amount)lead.monthly_amount=+get('q-budget');}
+    }
+    S.modal=null;render();
+  };
+
+  // save account
+  const sa=$('#save-acct'); if(sa)sa.onclick=()=>{
+    const name=$('#ac-name').value.trim(),pw=$('#ac-pw').value,role=$('#ac-role').value;
+    const err=$('#ac-err');
+    if(!name){err.textContent='Name is required';err.style.display='block';return;}
+    if(!pw||pw.length<4){err.textContent='Password must be at least 4 characters';err.style.display='block';return;}
+    if(DB.accounts.some(a=>a.name.toLowerCase()===name.toLowerCase())){err.textContent='Account with this name already exists';err.style.display='block';return;}
+    DB.accounts.push({id:uid(),name,password:pw,role,founder:false,created_by:S.user.name,created_at:new Date().toISOString()});
+    S.modal=null;render();
+  };
+}
+
+render();
+</script>
+</body>
+</html>
